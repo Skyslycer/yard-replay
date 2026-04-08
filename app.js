@@ -3,9 +3,9 @@
   const NODES_JSON_SRC = "./nodes.json";
   const STORAGE_KEY = "scotland-yard-current-game";
   const ROW_LABELS = ["Start", ...Array.from({ length: 24 }, (_, index) => String(index + 1))];
-  const PLAYER_FIELDS = ["mrx", "red", "green", "blue", "yellow"];
+  const PLAYER_FIELDS = ["red", "green", "blue", "yellow", "mrx"];
   const DETECTIVE_FIELDS = ["red", "green", "blue", "yellow"];
-  const REPLAY_INTERVAL_MS = 1000;
+  const REPLAY_INTERVAL_MS = 4000;
   const TOKEN_STYLES = {
     mrx: { label: "X", fill: "#111111", text: "#ffffff", stroke: "#ffffff" },
     red: { label: "R", fill: "#b94141", text: "#ffffff", stroke: "#ffffff" },
@@ -15,10 +15,10 @@
   };
   const OVERLAP_OFFSETS = {
     1: [[0, 0]],
-    2: [[-12, 0], [12, 0]],
-    3: [[0, -12], [-10, 9], [10, 9]],
-    4: [[-10, -10], [10, -10], [-10, 10], [10, 10]],
-    5: [[0, 0], [-14, -10], [14, -10], [-14, 10], [14, 10]]
+    2: [[-18, 0], [18, 0]],
+    3: [[0, -18], [-16, 14], [16, 14]],
+    4: [[-16, -16], [16, -16], [-16, 16], [16, 16]],
+    5: [[0, 0], [-22, -16], [22, -16], [-22, 16], [22, 16]]
   };
   const state = {
     rawGameRows: [],
@@ -27,61 +27,44 @@
     nodes: {},
     currentReplayIndex: 0,
     playbackTimer: null,
+    countdownTimer: null,
+    nextAdvanceAt: null,
     mode: "input",
-    replayStatus: "READY",
-    captureModeOpen: false,
-    captureArmed: false,
-    capturedNodes: {},
-    nextCaptureNode: 1
+    replayStatus: "READY"
   };
 
   const elements = {
     inputScreen: document.getElementById("input-screen"),
     replayScreen: document.getElementById("replay-screen"),
-    statusLine: document.getElementById("status-line"),
     tableBody: document.getElementById("game-table-body"),
     uploadGameInput: document.getElementById("upload-game-input"),
     saveReplayBtn: document.getElementById("save-replay-btn"),
+    exportGameBtn: document.getElementById("export-game-btn"),
     clearTableBtn: document.getElementById("clear-table-btn"),
     replayStatus: document.getElementById("replay-status"),
     boardImage: document.getElementById("board-image"),
     boardOverlay: document.getElementById("board-overlay"),
     boardWrap: document.getElementById("board-wrap"),
     playBtn: document.getElementById("play-btn"),
-    stopBtn: document.getElementById("stop-btn"),
     prevBtn: document.getElementById("prev-btn"),
     nextBtn: document.getElementById("next-btn"),
-    exportGameBtn: document.getElementById("export-game-btn"),
     fullscreenBtn: document.getElementById("fullscreen-btn"),
-    resetBtn: document.getElementById("reset-btn"),
-    modalRoot: document.getElementById("modal-root"),
-    nodeCaptureToggle: document.getElementById("node-capture-toggle"),
-    nodeCapturePanel: document.getElementById("node-capture-panel"),
-    captureStartBtn: document.getElementById("capture-start-btn"),
-    captureUndoBtn: document.getElementById("capture-undo-btn"),
-    captureClearBtn: document.getElementById("capture-clear-btn"),
-    captureExportBtn: document.getElementById("capture-export-btn"),
-    captureNextNode: document.getElementById("capture-next-node"),
-    captureStatus: document.getElementById("capture-status"),
-    captureBoardImage: document.getElementById("capture-board-image"),
-    captureOverlay: document.getElementById("node-capture-overlay")
+    backBtn: document.getElementById("back-btn"),
+    modalRoot: document.getElementById("modal-root")
   };
 
   init().catch((error) => {
-    setInputStatus(`ERROR: ${error.message}`, true);
+    showMessageModal("ERROR", error.message);
   });
 
   async function init() {
     elements.boardImage.src = BOARD_IMAGE_SRC;
-    elements.captureBoardImage.src = BOARD_IMAGE_SRC;
 
     buildTableBody();
     bindEvents();
     state.nodes = await loadNodes();
     restoreSavedGame();
-    renderCaptureState();
     updateReplayAvailability();
-    setInputStatus(initialStatusMessage());
     renderReplayStatus();
   }
 
@@ -131,35 +114,26 @@
 
   function bindEvents() {
     elements.saveReplayBtn.addEventListener("click", handleSaveAndReplay);
+    elements.exportGameBtn.addEventListener("click", exportCurrentGame);
     elements.clearTableBtn.addEventListener("click", handleClearTable);
     elements.uploadGameInput.addEventListener("change", handleUploadGame);
 
-    elements.playBtn.addEventListener("click", play);
-    elements.stopBtn.addEventListener("click", stopPlayback);
+    elements.playBtn.addEventListener("click", togglePlayback);
+    elements.playBtn.addEventListener("dblclick", resetReplayToStart);
     elements.prevBtn.addEventListener("click", () => stepReplay(-1));
     elements.nextBtn.addEventListener("click", () => stepReplay(1));
-    elements.exportGameBtn.addEventListener("click", exportCurrentGame);
     elements.fullscreenBtn.addEventListener("click", toggleFullscreen);
-    elements.resetBtn.addEventListener("click", confirmReset);
-
-    elements.nodeCaptureToggle.addEventListener("click", toggleCapturePanel);
-    elements.captureStartBtn.addEventListener("click", toggleCaptureArmed);
-    elements.captureUndoBtn.addEventListener("click", undoCapture);
-    elements.captureClearBtn.addEventListener("click", clearCapturedNodes);
-    elements.captureExportBtn.addEventListener("click", exportCapturedNodes);
-    elements.captureOverlay.addEventListener("click", handleCaptureClick);
+    elements.backBtn.addEventListener("click", goBackToInput);
     elements.boardImage.addEventListener("load", () => {
       if (state.mode === "replay") renderCurrentReplayRow();
     });
-    elements.captureBoardImage.addEventListener("load", renderCaptureState);
 
     window.addEventListener("resize", () => {
       if (state.mode === "replay") renderCurrentReplayRow();
-      renderCaptureState();
     });
 
     document.addEventListener("keydown", handleGlobalKeydown);
-    document.addEventListener("fullscreenchange", renderReplayStatus);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
   }
 
   function restoreSavedGame() {
@@ -174,16 +148,6 @@
     }
   }
 
-  function initialStatusMessage() {
-    if (!hasNodeData()) {
-      return "STATUS: REPLAY LOCKED UNTIL NODES.JSON CONTAINS CAPTURED COORDINATES";
-    }
-
-    return loadSavedRawGame()
-      ? "STATUS: SAVED SESSION AVAILABLE"
-      : "STATUS: READY FOR INPUT";
-  }
-
   function updateReplayAvailability() {
     const locked = !hasNodeData();
     elements.saveReplayBtn.disabled = locked;
@@ -194,19 +158,9 @@
     return Object.keys(state.nodes).length > 0;
   }
 
-  function setInputStatus(message, isError = false) {
-    elements.statusLine.textContent = message;
-    elements.statusLine.classList.toggle("error", isError);
-  }
-
-  function setCaptureStatus(message, isError = false) {
-    elements.captureStatus.textContent = message;
-    elements.captureStatus.classList.toggle("error", isError);
-  }
-
   function handleSaveAndReplay() {
     if (!hasNodeData()) {
-      setInputStatus("ERROR: REPLAY LOCKED UNTIL NODES.JSON IS DEPLOYED", true);
+      showMessageModal("ERROR", "REPLAY LOCKED UNTIL NODES.JSON IS DEPLOYED");
       return;
     }
 
@@ -222,14 +176,13 @@
       switchMode("replay");
       renderCurrentReplayRow();
     } catch (error) {
-      setInputStatus(`ERROR: ${error.message}`, true);
+      showMessageModal("ERROR", error.message);
     }
   }
 
   function handleClearTable() {
     if (!tableHasValues()) {
       clearTable();
-      setInputStatus(initialStatusMessage());
       return;
     }
 
@@ -243,7 +196,6 @@
         state.rawGameRows = [];
         state.usedRawRows = [];
         state.normalizedRows = [];
-        setInputStatus("STATUS: TABLE CLEARED");
       }
     });
   }
@@ -257,9 +209,8 @@
       const parsed = JSON.parse(text);
       const normalizedInput = normalizeImportedRows(parsed);
       populateTableFromGameArray(normalizedInput);
-      setInputStatus("STATUS: GAME IMPORTED");
     } catch (error) {
-      setInputStatus(`ERROR: ${error.message}`, true);
+      showMessageModal("ERROR", error.message);
     } finally {
       event.target.value = "";
     }
@@ -339,10 +290,19 @@
   function getUsedRows(rawRows) {
     const used = [];
     for (const row of rawRows) {
-      if (row.mrx == null) break;
+      if (row.mrx == null) {
+        if (hasDetectiveValue(row)) {
+          used.push({ ...row });
+        }
+        break;
+      }
       used.push({ ...row });
     }
     return used;
+  }
+
+  function hasDetectiveValue(row) {
+    return DETECTIVE_FIELDS.some((field) => row[field] != null);
   }
 
   function validateAndNormalize(rawRows, nodes) {
@@ -370,7 +330,9 @@
     };
 
     usedRows.forEach((row, index) => {
-      if (row.mrx == null || !nodes[String(row.mrx)]) {
+      const resolvedMrX = row.mrx == null ? previousResolved.mrx : row.mrx;
+
+      if (resolvedMrX == null || !nodes[String(resolvedMrX)]) {
         throw new Error(`INVALID OR MISSING MR X AT ROW ${rowIndexToLabel(index)}`);
       }
 
@@ -382,7 +344,7 @@
         active[field] = true;
       });
 
-      const resolved = { ...previousResolved, mrx: row.mrx };
+      const resolved = { ...previousResolved, mrx: resolvedMrX };
       const activeDetectives = DETECTIVE_FIELDS.filter((field) => active[field]);
       let explicitCount = 0;
 
@@ -433,20 +395,65 @@
     const currentRow = state.normalizedRows[state.currentReplayIndex];
     renderTokens(currentRow);
     renderReplayStatus();
+    renderPlayButton();
+    renderFullscreenButton();
   }
 
   function renderReplayStatus() {
     const totalRows = state.normalizedRows.length || state.usedRawRows.length || 0;
-    const label = totalRows ? rowIndexToLabel(state.currentReplayIndex) : "START";
-    const modeLabel = state.playbackTimer ? "PLAYING" : state.replayStatus;
-    const fullscreenLabel = document.fullscreenElement ? "ON" : "OFF";
+    const currentRow = state.normalizedRows[state.currentReplayIndex] || null;
+    const isFinalMove = totalRows > 0 && state.currentReplayIndex === totalRows - 1;
+    const countdownText = getCountdownText();
 
-    elements.replayStatus.textContent = [
-      `STATUS: ${modeLabel}`,
-      `ROW: ${totalRows ? state.currentReplayIndex + 1 : 0} / ${totalRows}`,
-      `LABEL: ${label}`,
-      `FULLSCREEN: ${fullscreenLabel}`
-    ].join("\n");
+    if (isFinalMove && currentRow) {
+      elements.replayStatus.innerHTML = `MOVE: END [${isCaughtState(currentRow) ? "CAUGHT" : "ESCAPED"}]${countdownText}`;
+      return;
+    }
+
+    const label = totalRows ? rowIndexToLabel(state.currentReplayIndex) : "START";
+    elements.replayStatus.innerHTML = `MOVE: ${label}${countdownText}`;
+  }
+
+  function isCaughtState(row) {
+    if (row.mrx == null) return false;
+    return DETECTIVE_FIELDS.some((field) => row[field] != null && row[field] === row.mrx);
+  }
+
+  function renderPlayButton() {
+    elements.playBtn.textContent = state.playbackTimer || state.replayStatus === "PLAYING" ? "[ PAUSE ]" : "[ PLAY ]";
+  }
+
+  function getCountdownText() {
+    if (!state.playbackTimer || !state.nextAdvanceAt) return "";
+    const remainingMs = Math.max(0, state.nextAdvanceAt - Date.now());
+    return ` <span class="timer">[${formatCountdown(remainingMs)}]</span>`;
+  }
+
+  function formatCountdown(remainingMs) {
+    return `${(remainingMs / 1000).toFixed(1)}s`;
+  }
+
+  function startCountdown() {
+    clearCountdownTimer();
+    state.countdownTimer = window.setInterval(() => {
+      renderReplayStatus();
+    }, 100);
+  }
+
+  function stopCountdown() {
+    clearCountdownTimer();
+    state.nextAdvanceAt = null;
+  }
+
+  function clearCountdownTimer() {
+    if (state.countdownTimer) {
+      clearInterval(state.countdownTimer);
+      state.countdownTimer = null;
+    }
+  }
+
+  function renderFullscreenButton() {
+    elements.fullscreenBtn.textContent = document.fullscreenElement ? "[ MINIMIZE ]" : "[ FULLSCREEN ]";
   }
 
   function renderTokens(normalizedRow) {
@@ -499,7 +506,7 @@
     group.setAttribute("class", `token token-${token.id}`);
     group.setAttribute("transform", `translate(${x} ${y})`);
 
-    circle.setAttribute("r", "14");
+    circle.setAttribute("r", "22");
     circle.setAttribute("fill", token.fill);
     circle.setAttribute("stroke", token.stroke);
 
@@ -517,24 +524,28 @@
     if (state.currentReplayIndex >= state.normalizedRows.length - 1) {
       state.replayStatus = "END OF REPLAY";
       renderReplayStatus();
+      renderPlayButton();
       return;
     }
 
     stopPlayback(true);
     state.replayStatus = "PLAYING";
-    renderReplayStatus();
-
     state.playbackTimer = window.setInterval(() => {
+      state.currentReplayIndex += 1;
       if (state.currentReplayIndex >= state.normalizedRows.length - 1) {
-        stopPlayback();
+        stopPlayback(true);
         state.replayStatus = "END OF REPLAY";
-        renderReplayStatus();
+        renderCurrentReplayRow();
         return;
       }
 
-      state.currentReplayIndex += 1;
+      state.nextAdvanceAt = Date.now() + REPLAY_INTERVAL_MS;
       renderCurrentReplayRow();
     }, REPLAY_INTERVAL_MS);
+    state.nextAdvanceAt = Date.now() + REPLAY_INTERVAL_MS;
+    startCountdown();
+    renderReplayStatus();
+    renderPlayButton();
   }
 
   function stopPlayback(silent = false) {
@@ -542,11 +553,39 @@
       clearInterval(state.playbackTimer);
       state.playbackTimer = null;
     }
+    stopCountdown();
 
     if (!silent) {
       state.replayStatus = "STOPPED";
       renderReplayStatus();
     }
+    renderPlayButton();
+  }
+
+  function togglePlayback() {
+    if (!state.normalizedRows.length) return;
+
+    if (state.playbackTimer) {
+      stopPlayback();
+      return;
+    }
+
+    if (state.currentReplayIndex >= state.normalizedRows.length - 1) {
+      state.currentReplayIndex = 0;
+      state.replayStatus = "STOPPED";
+      renderCurrentReplayRow();
+      return;
+    }
+
+    play();
+  }
+
+  function resetReplayToStart() {
+    if (!state.normalizedRows.length) return;
+    stopPlayback(true);
+    state.currentReplayIndex = 0;
+    state.replayStatus = "STOPPED";
+    renderCurrentReplayRow();
   }
 
   function stepReplay(direction) {
@@ -560,7 +599,7 @@
   function exportCurrentGame() {
     const rows = state.usedRawRows.length ? state.usedRawRows : getUsedRows(readTableDataSafe());
     if (!rows.length) {
-      setInputStatus("ERROR: NO GAME AVAILABLE TO EXPORT", true);
+      showMessageModal("ERROR", "NO GAME AVAILABLE TO EXPORT");
       return;
     }
     downloadJson(`scotland-yard-game-${makeTimestamp()}.json`, rows);
@@ -585,24 +624,31 @@
     }
   }
 
-  function confirmReset() {
+  function handleFullscreenChange() {
+    renderReplayStatus();
+    renderFullscreenButton();
+    if (state.mode === "replay" && state.normalizedRows.length) {
+      renderCurrentReplayRow();
+    }
+  }
+
+  async function goBackToInput() {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    }
+    stopPlayback(true);
+    state.currentReplayIndex = 0;
+    state.replayStatus = "READY";
+    switchMode("input");
+    renderPlayButton();
+  }
+
+  function showMessageModal(title, body) {
     openModal({
-      title: "CONFIRM RESET",
-      body: "THIS WILL ERASE THE CURRENT SAVED REPLAY\nAND CLEAR THE TABLE.\n\nPROCEED?",
-      confirmLabel: "[ CONFIRM ]",
-      onConfirm: () => {
-        stopPlayback(true);
-        clearSavedRawGame();
-        clearTable();
-        state.rawGameRows = [];
-        state.usedRawRows = [];
-        state.normalizedRows = [];
-        state.currentReplayIndex = 0;
-        state.replayStatus = "READY";
-        switchMode("input");
-        updateReplayAvailability();
-        setInputStatus(hasNodeData() ? "STATUS: RESET COMPLETE" : "STATUS: REPLAY LOCKED UNTIL NODES.JSON CONTAINS CAPTURED COORDINATES");
-      }
+      title,
+      body,
+      confirmLabel: "[ OK ]",
+      onConfirm: () => {}
     });
   }
 
@@ -699,107 +745,6 @@
     }
   }
 
-  function toggleCapturePanel() {
-    state.captureModeOpen = !state.captureModeOpen;
-    elements.nodeCapturePanel.classList.toggle("hidden", !state.captureModeOpen);
-    elements.nodeCaptureToggle.setAttribute("aria-expanded", String(state.captureModeOpen));
-  }
-
-  function toggleCaptureArmed() {
-    state.captureArmed = !state.captureArmed;
-    setCaptureStatus(state.captureArmed ? "CAPTURE STATUS: ARMED" : "CAPTURE STATUS: IDLE");
-    elements.captureStartBtn.textContent = state.captureArmed ? "[ STOP CAPTURE ]" : "[ START CAPTURE ]";
-  }
-
-  function handleCaptureClick(event) {
-    if (!state.captureArmed) {
-      setCaptureStatus("CAPTURE STATUS: ARM CAPTURE BEFORE CLICKING THE BOARD", true);
-      return;
-    }
-
-    const { x, y } = getNormalizedClickPosition(event, elements.captureBoardImage);
-    state.capturedNodes[state.nextCaptureNode] = { x, y };
-    state.nextCaptureNode += 1;
-    setCaptureStatus(`CAPTURE STATUS: STORED NODE ${state.nextCaptureNode - 1}`);
-    renderCaptureState();
-  }
-
-  function getNormalizedClickPosition(event, imageElement) {
-    const rect = imageElement.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width;
-    const y = (event.clientY - rect.top) / rect.height;
-
-    return {
-      x: Number(x.toFixed(6)),
-      y: Number(y.toFixed(6))
-    };
-  }
-
-  function undoCapture() {
-    if (state.nextCaptureNode === 1) {
-      setCaptureStatus("CAPTURE STATUS: NOTHING TO UNDO", true);
-      return;
-    }
-
-    const lastNode = state.nextCaptureNode - 1;
-    delete state.capturedNodes[lastNode];
-    state.nextCaptureNode = lastNode;
-    setCaptureStatus(`CAPTURE STATUS: REMOVED NODE ${lastNode}`);
-    renderCaptureState();
-  }
-
-  function clearCapturedNodes() {
-    state.capturedNodes = {};
-    state.nextCaptureNode = 1;
-    setCaptureStatus("CAPTURE STATUS: CLEARED");
-    renderCaptureState();
-  }
-
-  function exportCapturedNodes() {
-    if (state.nextCaptureNode === 1) {
-      setCaptureStatus("CAPTURE STATUS: NO NODES TO EXPORT", true);
-      return;
-    }
-
-    downloadJson(`scotland-yard-nodes-${makeTimestamp()}.json`, state.capturedNodes);
-    setCaptureStatus("CAPTURE STATUS: EXPORTED JSON");
-  }
-
-  function renderCaptureState() {
-    const rect = elements.captureBoardImage.getBoundingClientRect();
-    elements.captureOverlay.innerHTML = "";
-    elements.captureOverlay.setAttribute("viewBox", `0 0 ${rect.width || 1} ${rect.height || 1}`);
-    elements.captureNextNode.textContent = `NEXT NODE: ${state.nextCaptureNode}`;
-
-    Object.entries(state.capturedNodes).forEach(([nodeKey, coords]) => {
-      const x = coords.x * (rect.width || 1);
-      const y = coords.y * (rect.height || 1);
-      elements.captureOverlay.appendChild(createCaptureMarker(x, y, nodeKey));
-    });
-  }
-
-  function createCaptureMarker(x, y, label) {
-    const namespace = "http://www.w3.org/2000/svg";
-    const group = document.createElementNS(namespace, "g");
-    const circle = document.createElementNS(namespace, "circle");
-    const text = document.createElementNS(namespace, "text");
-
-    group.setAttribute("class", "capture-marker");
-    group.setAttribute("transform", `translate(${x} ${y})`);
-
-    circle.setAttribute("r", "10");
-    circle.setAttribute("fill", "#121212");
-    circle.setAttribute("stroke", "#f3f3f3");
-
-    text.setAttribute("fill", "#f3f3f3");
-    text.setAttribute("text-anchor", "middle");
-    text.setAttribute("dominant-baseline", "central");
-    text.textContent = String(label);
-
-    group.append(circle, text);
-    return group;
-  }
-
   function handleGlobalKeydown(event) {
     if (elements.modalRoot && !elements.modalRoot.classList.contains("hidden")) return;
     if (state.mode !== "replay") return;
@@ -808,11 +753,7 @@
 
     if (event.code === "Space") {
       event.preventDefault();
-      if (state.playbackTimer) {
-        stopPlayback();
-      } else {
-        play();
-      }
+      togglePlayback();
       return;
     }
 

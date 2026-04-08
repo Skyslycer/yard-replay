@@ -8,6 +8,7 @@
   --text-dim: #909090;
   --text-bright: #f3f3f3;
   --danger: #c57d7d;
+  --board-aspect: 2570 / 1926;
 }
 
 * {
@@ -43,6 +44,10 @@ button {
   padding: 18px;
 }
 
+.capture-shell {
+  width: min(1500px, 96vw);
+}
+
 .screen.hidden,
 .hidden {
   display: none !important;
@@ -56,22 +61,21 @@ button {
 .terminal-header,
 .status-line,
 .table-section,
-.node-capture-section,
-.replay-header {
+.capture-board-panel {
   margin-bottom: 14px;
 }
 
 .terminal-header,
 .status-line,
 .table-section,
-.node-capture-section,
-.replay-header,
+#node-capture-board,
+.capture-board-panel,
 #board-wrap {
   padding: 14px;
 }
 
 .terminal-header h1 {
-  margin: 0 0 12px;
+  margin: 0;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
   color: var(--text-bright);
@@ -80,22 +84,16 @@ button {
 }
 
 .manual {
-  margin: 0;
+  margin: 10px 0 0;
   white-space: pre-line;
   line-height: 1.5;
   color: var(--text-dim);
 }
 
 .status-line,
-.sub-status,
 .replay-status,
 .capture-next-node {
   color: var(--text-bright);
-}
-
-.status-line.error,
-.sub-status.error {
-  color: var(--danger);
 }
 
 .table-wrap {
@@ -161,7 +159,8 @@ td:focus-within {
 }
 
 button,
-.file-label {
+.file-label,
+.utility-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -179,25 +178,20 @@ button,
 button:hover,
 button:focus-visible,
 .file-label:hover,
-.file-label:focus-visible {
+.file-label:focus-visible,
+.utility-link:hover,
+.utility-link:focus-visible {
   border-color: var(--border-strong);
   color: var(--text-bright);
   outline: none;
 }
 
 button:disabled,
-.file-label.disabled {
+.file-label.disabled,
+.utility-link.disabled {
   color: var(--text-dim);
   border-color: var(--border);
   cursor: not-allowed;
-}
-
-.node-capture-section {
-  margin-top: 14px;
-}
-
-.sub-status {
-  margin: 12px 0;
 }
 
 .board-wrap {
@@ -211,8 +205,10 @@ button:disabled,
   margin: 0 auto 14px;
 }
 
-.capture-board-wrap {
-  margin-top: 10px;
+.replay-controls-wrap {
+  max-width: 1400px;
+  margin: 0 auto 14px;
+  padding: 0;
 }
 
 #board-image,
@@ -243,10 +239,14 @@ button:disabled,
   stroke-width: 2px;
 }
 
+.token {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+}
+
 .token text,
 .capture-marker text {
   font-family: inherit;
-  font-size: 12px;
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -293,6 +293,86 @@ button:disabled,
   line-height: 1.5;
 }
 
+.replay-controls-wrap {
+  justify-content: space-between;
+}
+
+.replay-actions {
+  flex: 1 1 auto;
+}
+
+.replay-inline-status {
+  margin-left: auto;
+  padding-right: 14px;
+  color: var(--text-bright);
+  white-space: nowrap;
+  text-align: right;
+}
+
+.replay-inline-status .timer {
+  color: var(--text-dim);
+}
+
+#replay-screen:fullscreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 100vh;
+  padding: 12px;
+  background: var(--bg);
+}
+
+#replay-screen:fullscreen .replay-controls-wrap {
+  width: min(calc(100vw - 24px), calc((100vh - 92px) * var(--board-aspect)));
+  max-width: none;
+  margin: 0 auto 12px;
+}
+
+#replay-screen:fullscreen #board-wrap {
+  width: min(calc(100vw - 24px), calc((100vh - 92px) * var(--board-aspect)));
+  max-width: none;
+  margin: 0 auto;
+}
+
+.capture-header-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.capture-command-row {
+  margin-bottom: 14px;
+}
+
+.capture-page-board {
+  padding: 0;
+}
+
+.capture-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.capture-inline-actions {
+  justify-content: flex-end;
+}
+
+.text-command {
+  min-height: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.text-command:hover,
+.text-command:focus-visible {
+  border: none;
+  color: var(--text-bright);
+}
+
 body.modal-open {
   overflow: hidden;
 }
@@ -308,13 +388,42 @@ body.modal-open {
     flex-direction: column;
   }
 
+  .capture-header-row {
+    flex-direction: column;
+  }
+
+  .capture-topbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .turn-label {
     width: 66px;
   }
 
+  .replay-controls-wrap {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .replay-inline-status {
+    margin-left: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
   button,
-  .file-label {
+  .file-label,
+  .utility-link {
     width: 100%;
+  }
+
+  .capture-inline-actions {
+    width: 100%;
+  }
+
+  .text-command {
+    width: auto;
   }
 
   .modal-actions {

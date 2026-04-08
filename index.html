@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mister X Replay Terminal</title>
+  <title>Scotland Yard Replay</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -11,17 +11,13 @@
     <section id="input-screen" class="screen">
       <header class="terminal-header panel">
         <h1>SCOTLAND YARD REPLAY TERMINAL</h1>
-        <p class="manual">
-          ENTER NODE NUMBERS FOR MR X AND ANY DETECTIVES THAT NEED TO BE SET OR UPDATED.
-          START IS THE INITIAL POSITION ROW.
-          MR X IS REQUIRED ON EVERY USED ROW.
-          BLANK DETECTIVE CELLS INHERIT THE PREVIOUS POSITION ONCE THAT DETECTIVE IS ACTIVE.
-          THE FIRST ROW WITH BLANK MR X ENDS THE REPLAY.
-          TWO PARTIAL ROWS IN A ROW ARE INVALID, EXCEPT WHEN THE SECOND IS THE FINAL USED ROW.
-        </p>
+        <p class="manual">ENTER NODE NUMBERS FOR MR X AND ANY DETECTIVES THAT NEED TO BE SET OR UPDATED.
+START IS THE INITIAL POSITION ROW.
+MR X IS REQUIRED ON EVERY USED ROW.
+BLANK DETECTIVE CELLS INHERIT THE PREVIOUS POSITION ONCE THAT DETECTIVE IS ACTIVE.
+THE FIRST ROW WITH BLANK MR X ENDS THE REPLAY.
+TWO PARTIAL ROWS IN A ROW ARE INVALID, EXCEPT WHEN THE SECOND IS THE FINAL USED ROW.</p>
       </header>
-
-      <section id="status-line" class="status-line panel" aria-live="polite"></section>
 
       <section class="table-section panel">
         <div class="table-wrap">
@@ -29,11 +25,11 @@
             <thead>
               <tr>
                 <th>Turn</th>
-                <th>Mr X</th>
                 <th>Red</th>
                 <th>Green</th>
                 <th>Blue</th>
                 <th>Yellow</th>
+                <th>Mr X</th>
               </tr>
             </thead>
             <tbody id="game-table-body"></tbody>
@@ -42,55 +38,32 @@
       </section>
 
       <section class="input-actions command-row">
+        <button id="save-replay-btn" type="button">[ SAVE &amp; REPLAY ]</button>
         <label for="upload-game-input" class="file-label">[ UPLOAD GAME ]</label>
         <input id="upload-game-input" type="file" accept="application/json,.json" hidden>
-        <button id="save-replay-btn" type="button">[ SAVE &amp; REPLAY ]</button>
+        <button id="export-game-btn" type="button">[ EXPORT GAME ]</button>
         <button id="clear-table-btn" type="button">[ CLEAR TABLE ]</button>
+        <a class="utility-link" href="./capture.html">[ NODE CAPTURE ]</a>
       </section>
 
-      <section class="node-capture-section panel">
-        <div class="command-row compact-row">
-          <button id="node-capture-toggle" type="button" aria-expanded="false">[ NODE CAPTURE UTILITY ]</button>
-          <div id="capture-next-node" class="capture-next-node">NEXT NODE: 1</div>
-        </div>
-
-        <div id="node-capture-panel" class="hidden">
-          <div class="command-row compact-row">
-            <button id="capture-start-btn" type="button">[ START CAPTURE ]</button>
-            <button id="capture-undo-btn" type="button">[ UNDO ]</button>
-            <button id="capture-clear-btn" type="button">[ CLEAR ]</button>
-            <button id="capture-export-btn" type="button">[ EXPORT JSON ]</button>
-          </div>
-
-          <div id="capture-status" class="sub-status">CAPTURE STATUS: IDLE</div>
-
-          <div id="node-capture-board" class="board-wrap capture-board-wrap">
-            <img id="capture-board-image" src="./map.webp" alt="Scotland Yard board for node capture">
-            <svg id="node-capture-overlay" aria-hidden="true"></svg>
-          </div>
-        </div>
-      </section>
     </section>
 
     <section id="replay-screen" class="screen hidden">
-      <header class="replay-header panel">
-        <div id="replay-status" class="replay-status"></div>
-      </header>
+      <section id="replay-controls" class="command-row replay-controls-wrap">
+        <div class="command-row replay-actions">
+          <button id="play-btn" type="button">[ PLAY ]</button>
+          <button id="prev-btn" type="button">[ PREV ]</button>
+          <button id="next-btn" type="button">[ NEXT ]</button>
+          <button id="fullscreen-btn" type="button">[ FULLSCREEN ]</button>
+          <button id="back-btn" type="button">[ BACK ]</button>
+        </div>
+        <div id="replay-status" class="replay-inline-status"></div>
+      </section>
 
       <div id="board-wrap" class="board-wrap panel">
         <img id="board-image" src="./map.webp" alt="Scotland Yard board">
         <svg id="board-overlay" aria-hidden="true"></svg>
       </div>
-
-      <section id="replay-controls" class="command-row">
-        <button id="play-btn" type="button">[ PLAY ]</button>
-        <button id="stop-btn" type="button">[ STOP ]</button>
-        <button id="prev-btn" type="button">[ PREV ]</button>
-        <button id="next-btn" type="button">[ NEXT ]</button>
-        <button id="export-game-btn" type="button">[ EXPORT GAME ]</button>
-        <button id="fullscreen-btn" type="button">[ FULLSCREEN ]</button>
-        <button id="reset-btn" type="button">[ RESET ]</button>
-      </section>
     </section>
   </div>
 

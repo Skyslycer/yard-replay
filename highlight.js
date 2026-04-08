@@ -1,0 +1,126 @@
+(function () {
+  const BOARD_IMAGE_SRC = "./map.webp";
+  const NODES_JSON_SRC = "./nodes.json";
+  const DETECTIVES = ["red", "green", "blue", "yellow"];
+  const TOKEN_STYLES = {
+    red: { label: "R", fill: "#b94141", text: "#ffffff", stroke: "#ffffff" },
+    green: { label: "G", fill: "#4d9a58", text: "#ffffff", stroke: "#ffffff" },
+    blue: { label: "B", fill: "#3f6fd1", text: "#ffffff", stroke: "#ffffff" },
+    yellow: { label: "Y", fill: "#d8bc3d", text: "#111111", stroke: "#ffffff" }
+  };
+  const OVERLAP_OFFSETS = {
+    1: [[0, 0]],
+    2: [[-18, 0], [18, 0]],
+    3: [[0, -18], [-16, 14], [16, 14]],
+    4: [[-16, -16], [16, -16], [-16, 16], [16, 16]]
+  };
+
+  const state = {
+    nodes: {}
+  };
+
+  const elements = {
+    boardImage: document.getElementById("highlight-board-image"),
+    overlay: document.getElementById("highlight-overlay")
+  };
+
+  init().catch(() => {});
+
+  async function init() {
+    elements.boardImage.src = BOARD_IMAGE_SRC;
+    state.nodes = await loadNodes();
+
+    DETECTIVES.forEach((field) => {
+      const input = document.getElementById(`highlight-${field}`);
+      input.addEventListener("input", renderHighlights);
+    });
+
+    elements.boardImage.addEventListener("load", renderHighlights);
+    window.addEventListener("resize", renderHighlights);
+    renderHighlights();
+  }
+
+  async function loadNodes() {
+    const response = await fetch(NODES_JSON_SRC, { cache: "no-store" });
+    if (!response.ok) return {};
+
+    const parsed = await response.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+
+    const result = {};
+    Object.entries(parsed).forEach(([key, value]) => {
+      if (!value || typeof value !== "object") return;
+      const numericKey = Number(key);
+      const x = Number(value.x);
+      const y = Number(value.y);
+      if (!Number.isInteger(numericKey) || !Number.isFinite(x) || !Number.isFinite(y)) return;
+      result[String(numericKey)] = { x, y };
+    });
+    return result;
+  }
+
+  function renderHighlights() {
+    const rect = elements.boardImage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    elements.overlay.setAttribute("viewBox", `0 0 ${rect.width} ${rect.height}`);
+    elements.overlay.innerHTML = "";
+
+    const tokens = DETECTIVES
+      .map((field) => {
+        const rawValue = document.getElementById(`highlight-${field}`).value.trim();
+        if (rawValue === "") return null;
+        const node = Number(rawValue);
+        if (!Number.isInteger(node) || !state.nodes[String(node)]) return null;
+        return { id: field, node, ...TOKEN_STYLES[field] };
+      })
+      .filter(Boolean);
+
+    const grouped = groupTokensByNode(tokens);
+    grouped.forEach((groupedTokens, nodeKey) => {
+      const node = state.nodes[nodeKey];
+      if (!node) return;
+
+      const baseX = node.x * rect.width;
+      const baseY = node.y * rect.height;
+      const offsets = OVERLAP_OFFSETS[groupedTokens.length] || OVERLAP_OFFSETS[1];
+
+      groupedTokens.forEach((token, index) => {
+        const [dx, dy] = offsets[index] || [0, 0];
+        elements.overlay.appendChild(createTokenElement(baseX + dx, baseY + dy, token));
+      });
+    });
+  }
+
+  function groupTokensByNode(tokens) {
+    const tokenMap = new Map();
+    tokens.forEach((token) => {
+      const key = String(token.node);
+      if (!tokenMap.has(key)) tokenMap.set(key, []);
+      tokenMap.get(key).push(token);
+    });
+    return tokenMap;
+  }
+
+  function createTokenElement(x, y, token) {
+    const namespace = "http://www.w3.org/2000/svg";
+    const group = document.createElementNS(namespace, "g");
+    const circle = document.createElementNS(namespace, "circle");
+    const text = document.createElementNS(namespace, "text");
+
+    group.setAttribute("class", `token token-${token.id}`);
+    group.setAttribute("transform", `translate(${x} ${y})`);
+
+    circle.setAttribute("r", "22");
+    circle.setAttribute("fill", token.fill);
+    circle.setAttribute("stroke", token.stroke);
+
+    text.setAttribute("fill", token.text);
+    text.setAttribute("text-anchor", "middle");
+    text.setAttribute("dominant-baseline", "central");
+    text.textContent = token.label;
+
+    group.append(circle, text);
+    return group;
+  }
+}());

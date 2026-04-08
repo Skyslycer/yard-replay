@@ -83,6 +83,11 @@ button {
   letter-spacing: 0.05em;
 }
 
+.terminal-header h1.plain-title {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
 .manual {
   margin: 10px 0 0;
   white-space: pre-line;
@@ -200,9 +205,18 @@ button:disabled,
   overflow: hidden;
 }
 
+.board-frame {
+  padding: 14px;
+}
+
 #board-wrap {
   max-width: 1400px;
   margin: 0 auto 14px;
+}
+
+#highlight-board-wrap {
+  max-width: 1500px;
+  margin: 0 auto;
 }
 
 .replay-controls-wrap {
@@ -212,21 +226,24 @@ button:disabled,
 }
 
 #board-image,
-#capture-board-image {
+#capture-board-image,
+#highlight-board-image {
   display: block;
   width: 100%;
   height: auto;
 }
 
 #board-overlay,
-#node-capture-overlay {
+#node-capture-overlay,
+#highlight-overlay {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-#board-overlay {
+#board-overlay,
+#highlight-overlay {
   pointer-events: none;
 }
 
@@ -356,6 +373,50 @@ button:disabled,
   gap: 14px;
 }
 
+.highlight-panel {
+  margin-bottom: 14px;
+  padding: 14px;
+}
+
+.highlight-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.highlight-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-bright);
+}
+
+.highlight-field span {
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.highlight-field input {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  padding: 8px 10px;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.highlight-field input::-webkit-outer-spin-button,
+.highlight-field input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.highlight-field input:focus {
+  border-color: var(--border-strong);
+}
+
 .capture-inline-actions {
   justify-content: flex-end;
 }
@@ -395,6 +456,10 @@ body.modal-open {
   .capture-topbar {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .highlight-grid {
+    grid-template-columns: 1fr;
   }
 
   .turn-label {

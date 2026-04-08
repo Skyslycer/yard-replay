@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Scotland Yard Replay</title>
+  <title>Scotland Yard Node Capture</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -12,7 +12,7 @@
     <header class="terminal-header panel">
       <div class="capture-header-row">
         <div>
-          <h1 id="capture-page-title">NODE CAPTURE TERMINAL</h1>
+          <h1 id="capture-page-title">NODE CAPTURE</h1>
           <p id="capture-page-manual" class="manual">CLICK THE BOARD TO RECORD THE NEXT NODE IN SEQUENCE.
 EXPORT THE RESULTING JSON AND DEPLOY IT AS NODES.JSON.</p>
         </div>
@@ -29,12 +29,10 @@ EXPORT THE RESULTING JSON AND DEPLOY IT AS NODES.JSON.</p>
       </div>
     </section>
 
-    <section class="panel capture-board-panel">
-      <div id="node-capture-board" class="board-wrap capture-page-board">
-        <img id="capture-board-image" src="./map.webp" alt="Scotland Yard board for node capture">
-        <svg id="node-capture-overlay" aria-hidden="true"></svg>
-      </div>
-    </section>
+    <div id="node-capture-board" class="board-wrap board-frame panel">
+      <img id="capture-board-image" src="./map.webp" alt="Scotland Yard board for node capture">
+      <svg id="node-capture-overlay" aria-hidden="true"></svg>
+    </div>
   </div>
 
   <script src="./translations.js"></script>

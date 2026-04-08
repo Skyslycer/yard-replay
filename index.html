@@ -13,13 +13,14 @@
       <header class="terminal-header panel">
         <div class="capture-header-row">
           <div>
-            <h1 id="page-title">SCOTLAND YARD REPLAY TERMINAL</h1>
-            <p id="page-manual" class="manual">ENTER NODE NUMBERS FOR MR X AND ANY DETECTIVES THAT NEED TO BE SET OR UPDATED.
-START IS THE INITIAL POSITION ROW.
-MR X IS REQUIRED ON EVERY USED ROW.
-BLANK DETECTIVE CELLS INHERIT THE PREVIOUS POSITION ONCE THAT DETECTIVE IS ACTIVE.
-THE FIRST ROW WITH BLANK MR X ENDS THE REPLAY.
-TWO PARTIAL ROWS IN A ROW ARE INVALID, EXCEPT WHEN THE SECOND IS THE FINAL USED ROW.</p>
+            <h1 id="page-title">SCOTLAND YARD REPLAY</h1>
+            <p id="page-manual" class="manual">ENTER THE NODE NUMBERS OF ALL PLAYED DETECTIVES AND MR. X DURING THE GAME.
+IN CASE OF A DOUBLE MOVE EXECUTED BY MR. X, ONLY ENTER THE NEW POSITION OF MR. X 
+AND LEAVE THE DETECTIVE COLUMNS EMPTY.
+
+TO REPLAY, PRESS THE REPLAY BUTTON AT THE BOTTOM OF THE PAGE.
+A REPLAY FILE CAN BE EXPORTED AND LATER UPLOADED TO REPLAY OLDER GAMES AS WELL.
+YOU MAY USE THE NODE HIGHLIGHTER TO HIGHLIGHT THE DETECTIVES' STARTING NODES BEFORE THE GAME.</p>
           </div>
           <div id="language-switch" class="language-switch" aria-label="Language switch">
             <span class="language-switch-bracket">[</span>
@@ -31,6 +32,16 @@ TWO PARTIAL ROWS IN A ROW ARE INVALID, EXCEPT WHEN THE SECOND IS THE FINAL USED 
         </div>
       </header>
 
+      <section class="input-actions command-row panel">
+        <button id="save-replay-btn" type="button">[ SAVE &amp; REPLAY ]</button>
+        <label id="upload-game-label" for="upload-game-input" class="file-label">[ UPLOAD GAME ]</label>
+        <input id="upload-game-input" type="file" accept="application/json,.json" hidden>
+        <button id="export-game-btn" type="button">[ EXPORT GAME ]</button>
+        <button id="clear-table-btn" type="button">[ CLEAR TABLE ]</button>
+        <a class="utility-link" href="./highlight.html">[ NODE HIGHLIGHT ]</a>
+        <a class="utility-link" href="./capture.html">[ NODE CAPTURE ]</a>
+      </section>
+
       <section class="table-section panel">
         <div class="table-wrap">
           <table id="game-table">
@@ -41,22 +52,12 @@ TWO PARTIAL ROWS IN A ROW ARE INVALID, EXCEPT WHEN THE SECOND IS THE FINAL USED 
                 <th id="table-head-green">Green</th>
                 <th id="table-head-blue">Blue</th>
                 <th id="table-head-yellow">Yellow</th>
-                <th id="table-head-mrx">Mr X</th>
+                <th id="table-head-mrx">Mr. X</th>
               </tr>
             </thead>
             <tbody id="game-table-body"></tbody>
           </table>
         </div>
-      </section>
-
-      <section class="input-actions command-row">
-        <button id="save-replay-btn" type="button">[ SAVE &amp; REPLAY ]</button>
-        <label id="upload-game-label" for="upload-game-input" class="file-label">[ UPLOAD GAME ]</label>
-        <input id="upload-game-input" type="file" accept="application/json,.json" hidden>
-        <button id="export-game-btn" type="button">[ EXPORT GAME ]</button>
-        <button id="clear-table-btn" type="button">[ CLEAR TABLE ]</button>
-        <a class="utility-link" href="./highlight.html">[ NODE HIGHLIGHT ]</a>
-        <a class="utility-link" href="./capture.html">[ NODE CAPTURE ]</a>
       </section>
 
     </section>

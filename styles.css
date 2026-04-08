@@ -334,6 +334,60 @@ button:disabled,
   padding: 16px;
 }
 
+.warning-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.82);
+  padding: 16px;
+}
+
+.warning-modal {
+  width: min(560px, 94vw);
+  background: #2a0d0d;
+  border: 2px solid #b94141;
+  box-shadow: 0 0 0 2px rgba(185, 65, 65, 0.22);
+  padding: 18px;
+}
+
+.warning-modal h2 {
+  margin: 0 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(185, 65, 65, 0.6);
+  color: #ffd7d7;
+  font-size: 1.05rem;
+  letter-spacing: 0.05em;
+}
+
+.warning-modal p {
+  margin: 0 0 16px;
+  color: #ffd7d7;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.warning-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.warning-modal-actions.modal-actions-spread {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.warning-modal-actions.modal-actions-spread button {
+  flex: 1 1 0;
+}
+
+.warning-modal-actions button {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #d98a8a;
+  color: #fff1f1;
+}
+
 .modal h2 {
   margin: 0 0 12px;
   padding-bottom: 10px;
@@ -354,6 +408,7 @@ button:disabled,
   gap: 10px;
   justify-content: flex-end;
 }
+
 
 .replay-status {
   white-space: pre-line;

@@ -269,6 +269,10 @@
       titleKey: "messages.confirmClearTitle",
       bodyKey: "messages.confirmClearBody",
       confirmLabelKey: "ui.buttons.confirm",
+      rootClass: "warning-modal-root",
+      modalClass: "warning-modal",
+      actionsClass: "warning-modal-actions",
+      spreadActions: true,
       onConfirm: () => {
         clearTable();
         stopPlayback(true);
@@ -779,11 +783,18 @@
 
     elements.modalRoot.innerHTML = "";
     elements.modalRoot.classList.remove("hidden");
+    elements.modalRoot.classList.remove("warning-modal-root");
+    if (config.rootClass) {
+      elements.modalRoot.classList.add(config.rootClass);
+    }
     elements.modalRoot.setAttribute("aria-hidden", "false");
     document.body.classList.add("modal-open");
 
     const modal = document.createElement("div");
     modal.className = "modal";
+    if (config.modalClass) {
+      modal.classList.add(config.modalClass);
+    }
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
     modal.setAttribute("aria-labelledby", "modal-title");
@@ -796,7 +807,10 @@
     bodyText.textContent = body;
 
     const actions = document.createElement("div");
-    actions.className = "modal-actions";
+    actions.className = config.actionsClass || "modal-actions";
+    if (config.spreadActions) {
+      actions.classList.add("modal-actions-spread");
+    }
 
     const cancelButton = document.createElement("button");
     cancelButton.type = "button";
@@ -842,6 +856,7 @@
 
   function closeModal() {
     elements.modalRoot.classList.add("hidden");
+    elements.modalRoot.classList.remove("warning-modal-root");
     elements.modalRoot.setAttribute("aria-hidden", "true");
     elements.modalRoot.innerHTML = "";
     document.body.classList.remove("modal-open");

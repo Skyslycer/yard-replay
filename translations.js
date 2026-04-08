@@ -63,6 +63,13 @@
           },
           boardAlt: "Scotland Yard board for node highlight"
         },
+        warnings: {
+          viewport: {
+            title: "SCREEN SPACE WARNING",
+            body: "THIS SITE IS BUILT FOR LAPTOPS OR TABLETS WITH MORE SCREEN SPACE.\n\nIT MAY BE HARD TO USE ON YOUR CURRENT DEVICE OR WINDOW SIZE.",
+            dismiss: "[ CONTINUE ANYWAY ]"
+          }
+        },
         status: {
           start: "Start",
           movePrefix: "MOVE",
@@ -149,6 +156,13 @@
           },
           boardAlt: "Scotland Yard Spielbrett für Knotenfinder"
         },
+        warnings: {
+          viewport: {
+            title: "WARNUNG ZUR BILDSCHIRMGRÖSSE",
+            body: "DIESE SEITE IST FÜR LAPTOPS ODER TABLETS MIT MEHR BILDSCHIRMFLÄCHE GEDACHT.\n\nAUF DEINEM AKTUELLEN GERÄT ODER BEI DIESER FENSTERGRÖSSE KANN DIE NUTZUNG SCHWIERIG SEIN.",
+            dismiss: "[ TROTZDEM FORTFAHREN ]"
+          }
+        },
         status: {
           start: "Anfang",
           movePrefix: "ZUG",
@@ -158,8 +172,8 @@
         },
         messages: {
           error: "FEHLER",
-          confirmClearTitle: "TABELLE LEEREN BESTAETIGEN",
-          confirmClearBody: "DADURCH WERDEN ALLE AKTUELLEN TABELLENEINGABEN GELÖSCHT.\n\nFORTFAHREN?",
+          confirmClearTitle: "EINGABEN LÖSCHEN BESTÄTIGEN",
+          confirmClearBody: "DADURCH WERDEN ALLE AKTUELLEN EINGABEN GELÖSCHT.\n\nFORTFAHREN?",
           replayLocked: "WIEDERGABE GESPERRT, BIS NODES.JSON BEREITSTEHT",
           importArray: "DAS IMPORTIERTE SPIEL MUSS EIN ARRAY SEIN",
           noUsedRows: "KEINE ZEILEN VERWENDET",

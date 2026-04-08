@@ -1,6 +1,11 @@
 (function () {
   const BOARD_IMAGE_SRC = "./map.webp";
   const NODES_JSON_SRC = "./nodes.json";
+  const LANGUAGE_STORAGE_KEY = "scotland-yard-language";
+  const I18N_CONFIG = window.SCOTLAND_YARD_I18N || {};
+  const DEFAULT_LANGUAGE = I18N_CONFIG.defaultLanguage || "en";
+  const AVAILABLE_LANGUAGES = new Set(I18N_CONFIG.languages || [DEFAULT_LANGUAGE]);
+  const TRANSLATIONS = I18N_CONFIG.translations || {};
   const DETECTIVES = ["red", "green", "blue", "yellow"];
   const TOKEN_STYLES = {
     red: { label: "R", fill: "#b94141", text: "#ffffff", stroke: "#ffffff" },
@@ -16,10 +21,17 @@
   };
 
   const state = {
-    nodes: {}
+    nodes: {},
+    language: loadSavedLanguage()
   };
 
   const elements = {
+    pageTitle: document.getElementById("highlight-page-title"),
+    backLink: document.getElementById("highlight-back-link"),
+    labelRed: document.getElementById("highlight-label-red"),
+    labelGreen: document.getElementById("highlight-label-green"),
+    labelBlue: document.getElementById("highlight-label-blue"),
+    labelYellow: document.getElementById("highlight-label-yellow"),
     boardImage: document.getElementById("highlight-board-image"),
     overlay: document.getElementById("highlight-overlay")
   };
@@ -27,6 +39,7 @@
   init().catch(() => {});
 
   async function init() {
+    applyTranslations();
     elements.boardImage.src = BOARD_IMAGE_SRC;
     state.nodes = await loadNodes();
 
@@ -38,6 +51,23 @@
     elements.boardImage.addEventListener("load", renderHighlights);
     window.addEventListener("resize", renderHighlights);
     renderHighlights();
+  }
+
+  function loadSavedLanguage() {
+    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return AVAILABLE_LANGUAGES.has(saved) ? saved : DEFAULT_LANGUAGE;
+  }
+
+  function applyTranslations() {
+    document.documentElement.lang = state.language;
+    document.title = t("meta.highlightPageTitle");
+    elements.pageTitle.textContent = t("highlight.title");
+    elements.backLink.textContent = t("highlight.buttons.back");
+    elements.labelRed.textContent = t("ui.playerNames.red");
+    elements.labelGreen.textContent = t("ui.playerNames.green");
+    elements.labelBlue.textContent = t("ui.playerNames.blue");
+    elements.labelYellow.textContent = t("ui.playerNames.yellow");
+    elements.boardImage.alt = t("highlight.boardAlt");
   }
 
   async function loadNodes() {
@@ -122,5 +152,21 @@
 
     group.append(circle, text);
     return group;
+  }
+
+  function t(path, variables = {}) {
+    const languageTable = TRANSLATIONS[state.language] || TRANSLATIONS[DEFAULT_LANGUAGE] || {};
+    const fallbackTable = TRANSLATIONS[DEFAULT_LANGUAGE] || {};
+    const template = getNestedValue(languageTable, path) ?? getNestedValue(fallbackTable, path) ?? path;
+
+    if (typeof template !== "string") return String(template);
+    return template.replace(/\{(\w+)\}/g, (_, key) => String(variables[key] ?? `{${key}}`));
+  }
+
+  function getNestedValue(source, path) {
+    return path.split(".").reduce((value, segment) => {
+      if (value == null || typeof value !== "object") return undefined;
+      return value[segment];
+    }, source);
   }
 }());

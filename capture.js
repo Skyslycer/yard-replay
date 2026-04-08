@@ -1,12 +1,21 @@
 (function () {
   const BOARD_IMAGE_SRC = "./map.webp";
+  const LANGUAGE_STORAGE_KEY = "scotland-yard-language";
+  const I18N_CONFIG = window.SCOTLAND_YARD_I18N || {};
+  const DEFAULT_LANGUAGE = I18N_CONFIG.defaultLanguage || "en";
+  const AVAILABLE_LANGUAGES = new Set(I18N_CONFIG.languages || [DEFAULT_LANGUAGE]);
+  const TRANSLATIONS = I18N_CONFIG.translations || {};
 
   const state = {
     capturedNodes: {},
-    nextCaptureNode: 1
+    nextCaptureNode: 1,
+    language: loadSavedLanguage()
   };
 
   const elements = {
+    pageTitle: document.getElementById("capture-page-title"),
+    pageManual: document.getElementById("capture-page-manual"),
+    backLink: document.getElementById("capture-back-link"),
     captureBoardImage: document.getElementById("capture-board-image"),
     captureOverlay: document.getElementById("node-capture-overlay"),
     captureUndoBtn: document.getElementById("capture-undo-btn"),
@@ -18,6 +27,7 @@
   init();
 
   function init() {
+    applyTranslations();
     elements.captureBoardImage.src = BOARD_IMAGE_SRC;
     elements.captureUndoBtn.addEventListener("click", undoCapture);
     elements.captureClearBtn.addEventListener("click", clearCapturedNodes);
@@ -26,6 +36,23 @@
     elements.captureBoardImage.addEventListener("load", renderCaptureState);
     window.addEventListener("resize", renderCaptureState);
     renderCaptureState();
+  }
+
+  function loadSavedLanguage() {
+    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return AVAILABLE_LANGUAGES.has(saved) ? saved : DEFAULT_LANGUAGE;
+  }
+
+  function applyTranslations() {
+    document.documentElement.lang = state.language;
+    document.title = t("meta.capturePageTitle");
+    elements.pageTitle.textContent = t("capture.title");
+    elements.pageManual.textContent = t("capture.manual");
+    elements.backLink.textContent = t("capture.buttons.back");
+    elements.captureUndoBtn.textContent = t("capture.buttons.undo");
+    elements.captureClearBtn.textContent = t("capture.buttons.clear");
+    elements.captureExportBtn.textContent = t("capture.buttons.exportJson");
+    elements.captureBoardImage.alt = t("capture.boardAlt");
   }
 
   function handleCaptureClick(event) {
@@ -69,7 +96,7 @@
     const rect = elements.captureBoardImage.getBoundingClientRect();
     elements.captureOverlay.innerHTML = "";
     elements.captureOverlay.setAttribute("viewBox", `0 0 ${rect.width || 1} ${rect.height || 1}`);
-    elements.captureNextNode.textContent = `NEXT NODE: ${state.nextCaptureNode}`;
+    elements.captureNextNode.textContent = t("capture.nextNode", { node: state.nextCaptureNode });
 
     Object.entries(state.capturedNodes).forEach(([nodeKey, coords]) => {
       const x = coords.x * (rect.width || 1);
@@ -125,5 +152,21 @@
       pad(date.getMinutes()),
       pad(date.getSeconds())
     ].join("");
+  }
+
+  function t(path, variables = {}) {
+    const languageTable = TRANSLATIONS[state.language] || TRANSLATIONS[DEFAULT_LANGUAGE] || {};
+    const fallbackTable = TRANSLATIONS[DEFAULT_LANGUAGE] || {};
+    const template = getNestedValue(languageTable, path) ?? getNestedValue(fallbackTable, path) ?? path;
+
+    if (typeof template !== "string") return String(template);
+    return template.replace(/\{(\w+)\}/g, (_, key) => String(variables[key] ?? `{${key}}`));
+  }
+
+  function getNestedValue(source, path) {
+    return path.split(".").reduce((value, segment) => {
+      if (value == null || typeof value !== "object") return undefined;
+      return value[segment];
+    }, source);
   }
 }());

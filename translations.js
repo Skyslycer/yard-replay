@@ -5,21 +5,22 @@
     translations: {
       en: {
         meta: {
-          pageTitle: "Scotland Yard Replay"
+          pageTitle: "Scotland Yard Replay",
+          capturePageTitle: "Scotland Yard Node Capture",
+          highlightPageTitle: "Scotland Yard Node Highlight"
         },
         ui: {
-          title: "SCOTLAND YARD REPLAY TERMINAL",
+          title: "SCOTLAND YARD REPLAY",
           manual: "ENTER THE NODE NUMBERS OF ALL PLAYED DETECTIVES AND MR. X DURING THE GAME.\nIN CASE OF A DOUBLE MOVE EXECUTED BY MR. X, ONLY ENTER THE NEW POSITION OF MR. X \nAND LEAVE THE DETECTIVE COLUMNS EMPTY.\n\nTO REPLAY, PRESS THE REPLAY BUTTON AT THE BOTTOM OF THE PAGE.\nA REPLAY FILE CAN BE EXPORTED AND LATER UPLOADED TO REPLAY OLDER GAMES AS WELL.\nYOU MAY USE THE NODE HIGHLIGHTER TO HIGHLIGHT THE DETECTIVES' STARTING NODES BEFORE THE GAME.",
-          tableHeaders: {
-            turn: "Turn",
+          labels: {
+            turn: "Turn"
+          },
+          playerNames: {
             red: "Red",
             green: "Green",
             blue: "Blue",
             yellow: "Yellow",
             mrx: "Mr. X"
-          },
-          rowLabels: {
-            start: "Start"
           },
           buttons: {
             saveReplay: "[ SAVE & REPLAY ]",
@@ -43,7 +44,27 @@
           languageSwitchLabel: "Language switch",
           saveReplayDisabledTitle: "Replay requires populated nodes.json data."
         },
+        capture: {
+          title: "NODE CAPTURE",
+          manual: "CLICK THE BOARD TO RECORD THE NEXT NODE IN SEQUENCE.\nEXPORT THE RESULTING JSON AND DEPLOY IT AS NODES.JSON.",
+          nextNode: "NEXT NODE: {node}",
+          buttons: {
+            back: "[ BACK ]",
+            undo: "[ UNDO ]",
+            clear: "[ CLEAR ]",
+            exportJson: "[ EXPORT JSON ]"
+          },
+          boardAlt: "Scotland Yard board for node capture"
+        },
+        highlight: {
+          title: "NODE HIGHLIGHT",
+          buttons: {
+            back: "[ BACK ]"
+          },
+          boardAlt: "Scotland Yard board for node highlight"
+        },
         status: {
+          start: "Start",
           movePrefix: "MOVE",
           moveEnd: "END",
           caught: "CAUGHT",
@@ -70,27 +91,28 @@
       },
       de: {
         meta: {
-          pageTitle: "Scotland Yard Replay"
+          pageTitle: "Scotland Yard Replay",
+          capturePageTitle: "Scotland Yard Knotenerfassung",
+          highlightPageTitle: "Scotland Yard Knotenfinder"
         },
         ui: {
-          title: "SCOTLAND YARD REPLAY TERMINAL",
+          title: "SCOTLAND YARD REPLAY",
           manual: "GIB DIE KNOTENNUMMERN DER DETEKTIVE UND DES MR. X AN.\nBEI EINEM DOPPELZUG MUSS LEDIGLICH DIE NEUE POSITION DES MR. X ANGEGEBEN WERDEN, DIE SPALTEN DER DETEKTIVE BLEIBEN LEER.\n\nUM DIE WIEDERGABE ZU STARTEN, DRÜCKE DEN KNOPF UNTER DER TABELLE.\nMAN KANN EINE WIEDERGABEDATEI EXPORTIEREN UND SPÄTER HOCHLADEN, UM EIN SPIEL ERNEUT WIEDERZUGEBEN.\nDER KNOTENFINDER KANN VERWENDET WERDEN, UM DIE STARKNOTEN DER DETEKTIVE SCHNELLER ZU FINDEN.",
-          tableHeaders: {
-            turn: "Zug",
+          labels: {
+            turn: "Zug"
+          },
+          playerNames: {
             red: "Rot",
             green: "Grün",
             blue: "Blau",
             yellow: "Gelb",
             mrx: "Mr. X"
           },
-          rowLabels: {
-            start: "Anfang"
-          },
           buttons: {
             saveReplay: "[ WIEDERGABE STARTEN ]",
             uploadGame: "[ SPIEL HOCHLADEN ]",
             exportGame: "[ SPIEL EXPORTIEREN ]",
-            clearTable: "[ EINGABEN LEEREN ]",
+            clearTable: "[ EINGABEN LÖSCHEN ]",
             nodeHighlight: "[ KNOTEN FINDEN ]",
             nodeCapture: "[ KNOTEN ERFASSEN ]",
             play: "[ START ]",
@@ -108,7 +130,27 @@
           languageSwitchLabel: "Sprachauswahl",
           saveReplayDisabledTitle: "Die Wiedergabe benötigt befüllte nodes.json-Daten."
         },
+        capture: {
+          title: "KNOTEN ERFASSEN",
+          manual: "KLICKE AUF DAS DEN KNOTEN, UM DIE POSITIONEN DER REIHE NACH ZU SPEICHERN.\nEXPORTIERE DIE DATEI UND STELLE ES ALS NODES.JSON BEREIT.",
+          nextNode: "NÄCHSTER KNOTEN: {node}",
+          buttons: {
+            back: "[ ZURÜCK ]",
+            undo: "[ RÜCKGÄNGIG ]",
+            clear: "[ EINGABEN LÖSCHEN ]",
+            exportJson: "[ DATEI EXPORTIEREN ]"
+          },
+          boardAlt: "Scotland Yard Spielbrett für Knotenerfassung"
+        },
+        highlight: {
+          title: "KNOTEN FINDEN",
+          buttons: {
+            back: "[ ZURÜCK ]"
+          },
+          boardAlt: "Scotland Yard Spielbrett für Knotenfinder"
+        },
         status: {
+          start: "Anfang",
           movePrefix: "ZUG",
           moveEnd: "ENDE",
           caught: "GEFASST",
@@ -117,7 +159,7 @@
         messages: {
           error: "FEHLER",
           confirmClearTitle: "TABELLE LEEREN BESTAETIGEN",
-          confirmClearBody: "DADURCH WERDEN ALLE AKTUELLEN TABELLENEINGABEN GELOESCHT.\n\nFORTFAHREN?",
+          confirmClearBody: "DADURCH WERDEN ALLE AKTUELLEN TABELLENEINGABEN GELÖSCHT.\n\nFORTFAHREN?",
           replayLocked: "WIEDERGABE GESPERRT, BIS NODES.JSON BEREITSTEHT",
           importArray: "DAS IMPORTIERTE SPIEL MUSS EIN ARRAY SEIN",
           noUsedRows: "KEINE ZEILEN VERWENDET",

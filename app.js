@@ -144,12 +144,12 @@
 
     elements.pageTitle.textContent = t("ui.title");
     elements.pageManual.textContent = t("ui.manual");
-    elements.tableHeadTurn.textContent = t("ui.tableHeaders.turn");
-    elements.tableHeadRed.textContent = t("ui.tableHeaders.red");
-    elements.tableHeadGreen.textContent = t("ui.tableHeaders.green");
-    elements.tableHeadBlue.textContent = t("ui.tableHeaders.blue");
-    elements.tableHeadYellow.textContent = t("ui.tableHeaders.yellow");
-    elements.tableHeadMrX.textContent = t("ui.tableHeaders.mrx");
+    elements.tableHeadTurn.textContent = t("ui.labels.turn");
+    elements.tableHeadRed.textContent = t("ui.playerNames.red");
+    elements.tableHeadGreen.textContent = t("ui.playerNames.green");
+    elements.tableHeadBlue.textContent = t("ui.playerNames.blue");
+    elements.tableHeadYellow.textContent = t("ui.playerNames.yellow");
+    elements.tableHeadMrX.textContent = t("ui.playerNames.mrx");
     elements.saveReplayBtn.textContent = t("ui.buttons.saveReplay");
     elements.uploadGameLabel.textContent = t("ui.buttons.uploadGame");
     elements.exportGameBtn.textContent = t("ui.buttons.exportGame");
@@ -195,7 +195,7 @@
   }
 
   function getRowLabels() {
-    return [t("ui.rowLabels.start"), ...Array.from({ length: 24 }, (_, index) => String(index + 1))];
+    return [t("status.start"), ...Array.from({ length: 24 }, (_, index) => String(index + 1))];
   }
 
   function restoreSavedGame() {
@@ -489,11 +489,11 @@
   }
 
   function getColumnLabel(field) {
-    return t(`ui.tableHeaders.${field}`);
+    return t(`ui.playerNames.${field}`);
   }
 
   function rowIndexToLabel(index) {
-    return index === 0 ? t("ui.rowLabels.start").toUpperCase() : String(index);
+    return index === 0 ? t("status.start").toUpperCase() : String(index);
   }
 
   function switchMode(mode) {

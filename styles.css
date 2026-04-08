@@ -244,13 +244,17 @@ button:disabled,
 }
 
 .board-wrap {
-  position: relative;
   width: 100%;
   overflow: hidden;
 }
 
 .board-frame {
   padding: 14px;
+}
+
+.board-media {
+  position: relative;
+  width: 100%;
 }
 
 #board-wrap {

@@ -61,7 +61,6 @@
     replayStatus: document.getElementById("replay-status"),
     boardImage: document.getElementById("board-image"),
     boardOverlay: document.getElementById("board-overlay"),
-    boardWrap: document.getElementById("board-wrap"),
     playBtn: document.getElementById("play-btn"),
     prevBtn: document.getElementById("prev-btn"),
     nextBtn: document.getElementById("next-btn"),

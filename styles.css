@@ -67,7 +67,6 @@ button {
 .terminal-header,
 .status-line,
 .table-section,
-.capture-board-panel,
 #board-wrap {
   padding: 14px;
 }
@@ -172,10 +171,6 @@ td:focus-within {
   flex: 1 1 180px;
   background: rgba(0, 0, 0, 0.22);
   border-color: #3a3a3a;
-}
-
-.compact-row {
-  justify-content: space-between;
 }
 
 button,
@@ -473,10 +468,6 @@ button:disabled,
   align-self: center;
 }
 
-.capture-command-row {
-  margin-bottom: 14px;
-}
-
 .capture-topbar {
   display: flex;
   justify-content: space-between;
@@ -553,11 +544,6 @@ body.modal-open {
   .app-shell {
     width: min(100vw, 100%);
     padding: 12px;
-  }
-
-  .compact-row {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .capture-header-row {

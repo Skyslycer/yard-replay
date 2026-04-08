@@ -2,10 +2,14 @@
   const BOARD_IMAGE_SRC = "./map.webp";
   const NODES_JSON_SRC = "./nodes.json";
   const STORAGE_KEY = "scotland-yard-current-game";
-  const ROW_LABELS = ["Start", ...Array.from({ length: 24 }, (_, index) => String(index + 1))];
+  const LANGUAGE_STORAGE_KEY = "scotland-yard-language";
   const PLAYER_FIELDS = ["red", "green", "blue", "yellow", "mrx"];
   const DETECTIVE_FIELDS = ["red", "green", "blue", "yellow"];
   const REPLAY_INTERVAL_MS = 4000;
+  const I18N_CONFIG = window.SCOTLAND_YARD_I18N || {};
+  const DEFAULT_LANGUAGE = I18N_CONFIG.defaultLanguage || "en";
+  const AVAILABLE_LANGUAGES = new Set(I18N_CONFIG.languages || [DEFAULT_LANGUAGE]);
+  const TRANSLATIONS = I18N_CONFIG.translations || {};
   const TOKEN_STYLES = {
     mrx: { label: "X", fill: "#111111", text: "#ffffff", stroke: "#ffffff" },
     red: { label: "R", fill: "#b94141", text: "#ffffff", stroke: "#ffffff" },
@@ -30,17 +34,30 @@
     countdownTimer: null,
     nextAdvanceAt: null,
     mode: "input",
-    replayStatus: "READY"
+    replayStatus: "ready",
+    language: loadSavedLanguage(),
+    activeModal: null
   };
 
   const elements = {
     inputScreen: document.getElementById("input-screen"),
     replayScreen: document.getElementById("replay-screen"),
+    pageTitle: document.getElementById("page-title"),
+    pageManual: document.getElementById("page-manual"),
     tableBody: document.getElementById("game-table-body"),
+    tableHeadTurn: document.getElementById("table-head-turn"),
+    tableHeadRed: document.getElementById("table-head-red"),
+    tableHeadGreen: document.getElementById("table-head-green"),
+    tableHeadBlue: document.getElementById("table-head-blue"),
+    tableHeadYellow: document.getElementById("table-head-yellow"),
+    tableHeadMrX: document.getElementById("table-head-mrx"),
     uploadGameInput: document.getElementById("upload-game-input"),
+    uploadGameLabel: document.getElementById("upload-game-label"),
     saveReplayBtn: document.getElementById("save-replay-btn"),
     exportGameBtn: document.getElementById("export-game-btn"),
     clearTableBtn: document.getElementById("clear-table-btn"),
+    highlightLink: document.querySelector('a[href="./highlight.html"]'),
+    captureLink: document.querySelector('a[href="./capture.html"]'),
     replayStatus: document.getElementById("replay-status"),
     boardImage: document.getElementById("board-image"),
     boardOverlay: document.getElementById("board-overlay"),
@@ -50,45 +67,110 @@
     nextBtn: document.getElementById("next-btn"),
     fullscreenBtn: document.getElementById("fullscreen-btn"),
     backBtn: document.getElementById("back-btn"),
+    langSwitch: document.getElementById("language-switch"),
+    langEnBtn: document.getElementById("lang-en-btn"),
+    langDeBtn: document.getElementById("lang-de-btn"),
     modalRoot: document.getElementById("modal-root")
   };
 
   init().catch((error) => {
-    showMessageModal("ERROR", error.message);
+    showMessageModal("messages.error", error.message);
   });
 
   async function init() {
     elements.boardImage.src = BOARD_IMAGE_SRC;
 
-    buildTableBody();
     bindEvents();
+    applyTranslations();
+    buildTableBody();
     state.nodes = await loadNodes();
     restoreSavedGame();
     updateReplayAvailability();
     renderReplayStatus();
   }
 
-  function normalizeNodes(inputNodes) {
-    const result = {};
-    Object.entries(inputNodes).forEach(([key, value]) => {
-      if (!value || typeof value !== "object") return;
-      const numericKey = Number(key);
-      if (!Number.isInteger(numericKey) || numericKey < 1) return;
-      const x = Number(value.x);
-      const y = Number(value.y);
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      result[String(numericKey)] = {
-        x: Number(x.toFixed(6)),
-        y: Number(y.toFixed(6))
-      };
+  function bindEvents() {
+    elements.saveReplayBtn.addEventListener("click", handleSaveAndReplay);
+    elements.exportGameBtn.addEventListener("click", exportCurrentGame);
+    elements.clearTableBtn.addEventListener("click", handleClearTable);
+    elements.uploadGameInput.addEventListener("change", handleUploadGame);
+
+    elements.playBtn.addEventListener("click", togglePlayback);
+    elements.playBtn.addEventListener("dblclick", resetReplayToStart);
+    elements.prevBtn.addEventListener("click", () => stepReplay(-1));
+    elements.nextBtn.addEventListener("click", () => stepReplay(1));
+    elements.fullscreenBtn.addEventListener("click", toggleFullscreen);
+    elements.backBtn.addEventListener("click", goBackToInput);
+    elements.langEnBtn.addEventListener("click", () => setLanguage("en"));
+    elements.langDeBtn.addEventListener("click", () => setLanguage("de"));
+    elements.boardImage.addEventListener("load", () => {
+      if (state.mode === "replay") renderCurrentReplayRow();
     });
-    return result;
+
+    window.addEventListener("resize", () => {
+      if (state.mode === "replay") renderCurrentReplayRow();
+    });
+
+    document.addEventListener("keydown", handleGlobalKeydown);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+  }
+
+  function loadSavedLanguage() {
+    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return AVAILABLE_LANGUAGES.has(saved) ? saved : DEFAULT_LANGUAGE;
+  }
+
+  function setLanguage(language) {
+    if (!AVAILABLE_LANGUAGES.has(language) || state.language === language) return;
+    const tableSnapshot = snapshotTableInputValues();
+
+    state.language = language;
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    applyTranslations();
+    buildTableBody();
+    restoreTableInputValues(tableSnapshot);
+    updateReplayAvailability();
+    renderReplayStatus();
+    renderPlayButton();
+    renderFullscreenButton();
+    if (state.activeModal) {
+      openModal(state.activeModal);
+    }
+  }
+
+  function applyTranslations() {
+    document.documentElement.lang = state.language;
+    document.title = t("meta.pageTitle");
+
+    elements.pageTitle.textContent = t("ui.title");
+    elements.pageManual.textContent = t("ui.manual");
+    elements.tableHeadTurn.textContent = t("ui.tableHeaders.turn");
+    elements.tableHeadRed.textContent = t("ui.tableHeaders.red");
+    elements.tableHeadGreen.textContent = t("ui.tableHeaders.green");
+    elements.tableHeadBlue.textContent = t("ui.tableHeaders.blue");
+    elements.tableHeadYellow.textContent = t("ui.tableHeaders.yellow");
+    elements.tableHeadMrX.textContent = t("ui.tableHeaders.mrx");
+    elements.saveReplayBtn.textContent = t("ui.buttons.saveReplay");
+    elements.uploadGameLabel.textContent = t("ui.buttons.uploadGame");
+    elements.exportGameBtn.textContent = t("ui.buttons.exportGame");
+    elements.clearTableBtn.textContent = t("ui.buttons.clearTable");
+    elements.highlightLink.textContent = t("ui.buttons.nodeHighlight");
+    elements.captureLink.textContent = t("ui.buttons.nodeCapture");
+    elements.prevBtn.textContent = t("ui.buttons.prev");
+    elements.nextBtn.textContent = t("ui.buttons.next");
+    elements.backBtn.textContent = t("ui.buttons.back");
+    elements.boardImage.alt = t("ui.boardAlt");
+    elements.langSwitch.setAttribute("aria-label", t("ui.languageSwitchLabel"));
+    elements.langEnBtn.classList.toggle("is-active", state.language === "en");
+    elements.langDeBtn.classList.toggle("is-active", state.language === "de");
+    elements.langEnBtn.setAttribute("aria-pressed", String(state.language === "en"));
+    elements.langDeBtn.setAttribute("aria-pressed", String(state.language === "de"));
   }
 
   function buildTableBody() {
     elements.tableBody.innerHTML = "";
 
-    ROW_LABELS.forEach((label, rowIndex) => {
+    getRowLabels().forEach((label, rowIndex) => {
       const tr = document.createElement("tr");
       const labelCell = document.createElement("td");
       labelCell.className = "turn-label";
@@ -112,28 +194,8 @@
     });
   }
 
-  function bindEvents() {
-    elements.saveReplayBtn.addEventListener("click", handleSaveAndReplay);
-    elements.exportGameBtn.addEventListener("click", exportCurrentGame);
-    elements.clearTableBtn.addEventListener("click", handleClearTable);
-    elements.uploadGameInput.addEventListener("change", handleUploadGame);
-
-    elements.playBtn.addEventListener("click", togglePlayback);
-    elements.playBtn.addEventListener("dblclick", resetReplayToStart);
-    elements.prevBtn.addEventListener("click", () => stepReplay(-1));
-    elements.nextBtn.addEventListener("click", () => stepReplay(1));
-    elements.fullscreenBtn.addEventListener("click", toggleFullscreen);
-    elements.backBtn.addEventListener("click", goBackToInput);
-    elements.boardImage.addEventListener("load", () => {
-      if (state.mode === "replay") renderCurrentReplayRow();
-    });
-
-    window.addEventListener("resize", () => {
-      if (state.mode === "replay") renderCurrentReplayRow();
-    });
-
-    document.addEventListener("keydown", handleGlobalKeydown);
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
+  function getRowLabels() {
+    return [t("ui.rowLabels.start"), ...Array.from({ length: 24 }, (_, index) => String(index + 1))];
   }
 
   function restoreSavedGame() {
@@ -148,10 +210,27 @@
     }
   }
 
+  function normalizeNodes(inputNodes) {
+    const result = {};
+    Object.entries(inputNodes).forEach(([key, value]) => {
+      if (!value || typeof value !== "object") return;
+      const numericKey = Number(key);
+      if (!Number.isInteger(numericKey) || numericKey < 1) return;
+      const x = Number(value.x);
+      const y = Number(value.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      result[String(numericKey)] = {
+        x: Number(x.toFixed(6)),
+        y: Number(y.toFixed(6))
+      };
+    });
+    return result;
+  }
+
   function updateReplayAvailability() {
     const locked = !hasNodeData();
     elements.saveReplayBtn.disabled = locked;
-    elements.saveReplayBtn.title = locked ? "Replay requires populated nodes.json data." : "";
+    elements.saveReplayBtn.title = locked ? t("ui.saveReplayDisabledTitle") : "";
   }
 
   function hasNodeData() {
@@ -160,7 +239,7 @@
 
   function handleSaveAndReplay() {
     if (!hasNodeData()) {
-      showMessageModal("ERROR", "REPLAY LOCKED UNTIL NODES.JSON IS DEPLOYED");
+      showMessageModal("messages.error", t("messages.replayLocked"));
       return;
     }
 
@@ -170,13 +249,13 @@
       state.usedRawRows = usedRows;
       state.normalizedRows = normalizedRows;
       state.currentReplayIndex = 0;
-      state.replayStatus = "READY";
+      state.replayStatus = "ready";
       saveRawGame(usedRows);
       stopPlayback(true);
       switchMode("replay");
       renderCurrentReplayRow();
     } catch (error) {
-      showMessageModal("ERROR", error.message);
+      showMessageModal("messages.error", error.message);
     }
   }
 
@@ -187,9 +266,9 @@
     }
 
     openModal({
-      title: "CONFIRM CLEAR TABLE",
-      body: "THIS WILL ERASE ALL CURRENT TABLE INPUT.\n\nPROCEED?",
-      confirmLabel: "[ CONFIRM ]",
+      titleKey: "messages.confirmClearTitle",
+      bodyKey: "messages.confirmClearBody",
+      confirmLabelKey: "ui.buttons.confirm",
       onConfirm: () => {
         clearTable();
         stopPlayback(true);
@@ -210,7 +289,7 @@
       const normalizedInput = normalizeImportedRows(parsed);
       populateTableFromGameArray(normalizedInput);
     } catch (error) {
-      showMessageModal("ERROR", error.message);
+      showMessageModal("messages.error", error.message);
     } finally {
       event.target.value = "";
     }
@@ -218,12 +297,12 @@
 
   function normalizeImportedRows(parsed) {
     if (!Array.isArray(parsed)) {
-      throw new Error("IMPORTED GAME MUST BE AN ARRAY");
+      throw new Error(t("messages.importArray"));
     }
 
     return parsed.slice(0, 25).map((row, index) => {
       if (!row || typeof row !== "object" || Array.isArray(row)) {
-        throw new Error(`INVALID ROW OBJECT AT ${rowIndexToLabel(index)}`);
+        throw new Error(t("messages.invalidRowObject", { row: rowIndexToLabel(index) }));
       }
 
       const normalizedRow = {};
@@ -237,10 +316,14 @@
   function normalizeImportedCell(value, rowIndex, field) {
     if (value == null || value === "") return null;
     if (!Number.isInteger(value)) {
-      throw new Error(`INVALID VALUE AT ROW ${rowIndexToLabel(rowIndex)} COLUMN ${field.toUpperCase()}`);
+      throw new Error(t("messages.invalidValue", { row: rowIndexToLabel(rowIndex), column: getColumnLabel(field) }));
     }
     if (value < 1) {
-      throw new Error(`INVALID NODE ${value} AT ROW ${rowIndexToLabel(rowIndex)} COLUMN ${field.toUpperCase()}`);
+      throw new Error(t("messages.invalidNode", {
+        value,
+        row: rowIndexToLabel(rowIndex),
+        column: getColumnLabel(field)
+      }));
     }
     return value;
   }
@@ -248,7 +331,7 @@
   function populateTableFromGameArray(gameRows) {
     clearTable();
 
-    for (let rowIndex = 0; rowIndex < Math.min(gameRows.length, ROW_LABELS.length); rowIndex += 1) {
+    for (let rowIndex = 0; rowIndex < Math.min(gameRows.length, getRowLabels().length); rowIndex += 1) {
       const row = gameRows[rowIndex] || {};
       PLAYER_FIELDS.forEach((field) => {
         const input = getCellInput(rowIndex, field);
@@ -260,13 +343,16 @@
   function readTableData() {
     const rows = [];
 
-    for (let rowIndex = 0; rowIndex < ROW_LABELS.length; rowIndex += 1) {
+    for (let rowIndex = 0; rowIndex < getRowLabels().length; rowIndex += 1) {
       const row = {};
       PLAYER_FIELDS.forEach((field) => {
         const input = getCellInput(rowIndex, field);
         const parsed = parseCellValue(input.value);
         if (Number.isNaN(parsed)) {
-          throw new Error(`NON-INTEGER VALUE AT ROW ${rowIndexToLabel(rowIndex)} COLUMN ${field.toUpperCase()}`);
+          throw new Error(t("messages.nonIntegerValue", {
+            row: rowIndexToLabel(rowIndex),
+            column: getColumnLabel(field)
+          }));
         }
         row[field] = parsed;
       });
@@ -281,6 +367,21 @@
     if (trimmed === "") return null;
     const value = Number(trimmed);
     return Number.isInteger(value) ? value : Number.NaN;
+  }
+
+  function snapshotTableInputValues() {
+    return Array.from(document.querySelectorAll("#game-table input")).map((input) => ({
+      rowIndex: input.dataset.rowIndex,
+      field: input.dataset.field,
+      value: input.value
+    }));
+  }
+
+  function restoreTableInputValues(snapshot) {
+    snapshot.forEach(({ rowIndex, field, value }) => {
+      const input = getCellInput(rowIndex, field);
+      if (input) input.value = value;
+    });
   }
 
   function getCellInput(rowIndex, field) {
@@ -309,7 +410,7 @@
     const usedRows = getUsedRows(rawRows);
 
     if (usedRows.length === 0) {
-      throw new Error("NO USED ROWS");
+      throw new Error(t("messages.noUsedRows"));
     }
 
     const normalizedRows = [];
@@ -333,13 +434,17 @@
       const resolvedMrX = row.mrx == null ? previousResolved.mrx : row.mrx;
 
       if (resolvedMrX == null || !nodes[String(resolvedMrX)]) {
-        throw new Error(`INVALID OR MISSING MR X AT ROW ${rowIndexToLabel(index)}`);
+        throw new Error(t("messages.invalidMrX", { row: rowIndexToLabel(index) }));
       }
 
       DETECTIVE_FIELDS.forEach((field) => {
         if (row[field] == null) return;
         if (!nodes[String(row[field])]) {
-          throw new Error(`INVALID NODE ${row[field]} AT ROW ${rowIndexToLabel(index)} COLUMN ${field.toUpperCase()}`);
+          throw new Error(t("messages.invalidNode", {
+            value: row[field],
+            row: rowIndexToLabel(index),
+            column: getColumnLabel(field)
+          }));
         }
         active[field] = true;
       });
@@ -373,15 +478,22 @@
       const isFinalUsedRow = index === rowTypes.length - 1;
 
       if (previousPartial && currentPartial && !isFinalUsedRow) {
-        throw new Error(`CONSECUTIVE PARTIAL ROWS AT ${rowIndexToLabel(index - 1)} AND ${rowIndexToLabel(index)}`);
+        throw new Error(t("messages.consecutivePartialRows", {
+          previousRow: rowIndexToLabel(index - 1),
+          currentRow: rowIndexToLabel(index)
+        }));
       }
     }
 
     return { usedRows, normalizedRows };
   }
 
+  function getColumnLabel(field) {
+    return t(`ui.tableHeaders.${field}`);
+  }
+
   function rowIndexToLabel(index) {
-    return index === 0 ? "START" : String(index);
+    return index === 0 ? t("ui.rowLabels.start").toUpperCase() : String(index);
   }
 
   function switchMode(mode) {
@@ -406,12 +518,13 @@
     const countdownText = getCountdownText();
 
     if (isFinalMove && currentRow) {
-      elements.replayStatus.innerHTML = `MOVE: END [${isCaughtState(currentRow) ? "CAUGHT" : "ESCAPED"}]${countdownText}`;
+      elements.replayStatus.innerHTML =
+        `${t("status.movePrefix")}: ${t("status.moveEnd")} [${isCaughtState(currentRow) ? t("status.caught") : t("status.escaped")}]${countdownText}`;
       return;
     }
 
-    const label = totalRows ? rowIndexToLabel(state.currentReplayIndex) : "START";
-    elements.replayStatus.innerHTML = `MOVE: ${label}${countdownText}`;
+    const label = totalRows ? rowIndexToLabel(state.currentReplayIndex) : rowIndexToLabel(0);
+    elements.replayStatus.innerHTML = `${t("status.movePrefix")}: ${label}${countdownText}`;
   }
 
   function isCaughtState(row) {
@@ -420,7 +533,9 @@
   }
 
   function renderPlayButton() {
-    elements.playBtn.textContent = state.playbackTimer || state.replayStatus === "PLAYING" ? "[ PAUSE ]" : "[ PLAY ]";
+    elements.playBtn.textContent = state.playbackTimer || state.replayStatus === "playing"
+      ? t("ui.buttons.pause")
+      : t("ui.buttons.play");
   }
 
   function getCountdownText() {
@@ -453,7 +568,9 @@
   }
 
   function renderFullscreenButton() {
-    elements.fullscreenBtn.textContent = document.fullscreenElement ? "[ MINIMIZE ]" : "[ FULLSCREEN ]";
+    elements.fullscreenBtn.textContent = document.fullscreenElement
+      ? t("ui.buttons.minimize")
+      : t("ui.buttons.fullscreen");
   }
 
   function renderTokens(normalizedRow) {
@@ -522,19 +639,19 @@
   function play() {
     if (!state.normalizedRows.length) return;
     if (state.currentReplayIndex >= state.normalizedRows.length - 1) {
-      state.replayStatus = "END OF REPLAY";
+      state.replayStatus = "endOfReplay";
       renderReplayStatus();
       renderPlayButton();
       return;
     }
 
     stopPlayback(true);
-    state.replayStatus = "PLAYING";
+    state.replayStatus = "playing";
     state.playbackTimer = window.setInterval(() => {
       state.currentReplayIndex += 1;
       if (state.currentReplayIndex >= state.normalizedRows.length - 1) {
         stopPlayback(true);
-        state.replayStatus = "END OF REPLAY";
+        state.replayStatus = "endOfReplay";
         renderCurrentReplayRow();
         return;
       }
@@ -556,7 +673,7 @@
     stopCountdown();
 
     if (!silent) {
-      state.replayStatus = "STOPPED";
+      state.replayStatus = "stopped";
       renderReplayStatus();
     }
     renderPlayButton();
@@ -572,7 +689,7 @@
 
     if (state.currentReplayIndex >= state.normalizedRows.length - 1) {
       state.currentReplayIndex = 0;
-      state.replayStatus = "STOPPED";
+      state.replayStatus = "stopped";
       renderCurrentReplayRow();
       return;
     }
@@ -584,7 +701,7 @@
     if (!state.normalizedRows.length) return;
     stopPlayback(true);
     state.currentReplayIndex = 0;
-    state.replayStatus = "STOPPED";
+    state.replayStatus = "stopped";
     renderCurrentReplayRow();
   }
 
@@ -592,14 +709,14 @@
     if (!state.normalizedRows.length) return;
     stopPlayback(true);
     state.currentReplayIndex = Math.max(0, Math.min(state.currentReplayIndex + direction, state.normalizedRows.length - 1));
-    state.replayStatus = "STOPPED";
+    state.replayStatus = "stopped";
     renderCurrentReplayRow();
   }
 
   function exportCurrentGame() {
     const rows = state.usedRawRows.length ? state.usedRawRows : getUsedRows(readTableDataSafe());
     if (!rows.length) {
-      showMessageModal("ERROR", "NO GAME AVAILABLE TO EXPORT");
+      showMessageModal("messages.error", t("messages.noGameToExport"));
       return;
     }
     downloadJson(`scotland-yard-game-${makeTimestamp()}.json`, rows);
@@ -638,21 +755,28 @@
     }
     stopPlayback(true);
     state.currentReplayIndex = 0;
-    state.replayStatus = "READY";
+    state.replayStatus = "ready";
     switchMode("input");
     renderPlayButton();
   }
 
-  function showMessageModal(title, body) {
+  function showMessageModal(titleKey, body) {
     openModal({
-      title,
+      titleKey,
       body,
-      confirmLabel: "[ OK ]",
+      confirmLabelKey: "ui.buttons.ok",
       onConfirm: () => {}
     });
   }
 
-  function openModal({ title, body, confirmLabel, onConfirm }) {
+  function openModal(config) {
+    state.activeModal = config;
+    cleanupModalBindings();
+    const title = config.title != null ? config.title : t(config.titleKey);
+    const body = config.body != null ? config.body : t(config.bodyKey);
+    const confirmLabel = config.confirmLabel != null ? config.confirmLabel : t(config.confirmLabelKey);
+    const cancelLabel = config.cancelLabel != null ? config.cancelLabel : t("ui.buttons.cancel");
+
     elements.modalRoot.innerHTML = "";
     elements.modalRoot.classList.remove("hidden");
     elements.modalRoot.setAttribute("aria-hidden", "false");
@@ -676,7 +800,7 @@
 
     const cancelButton = document.createElement("button");
     cancelButton.type = "button";
-    cancelButton.textContent = "[ CANCEL ]";
+    cancelButton.textContent = cancelLabel;
 
     const confirmButton = document.createElement("button");
     confirmButton.type = "button";
@@ -692,7 +816,7 @@
     cancelButton.addEventListener("click", close);
     confirmButton.addEventListener("click", () => {
       close();
-      onConfirm();
+      config.onConfirm();
     });
 
     const onKeydown = (event) => {
@@ -721,6 +845,11 @@
     elements.modalRoot.setAttribute("aria-hidden", "true");
     elements.modalRoot.innerHTML = "";
     document.body.classList.remove("modal-open");
+    state.activeModal = null;
+    cleanupModalBindings();
+  }
+
+  function cleanupModalBindings() {
     if (elements.modalRoot._onKeydown) {
       document.removeEventListener("keydown", elements.modalRoot._onKeydown, true);
       delete elements.modalRoot._onKeydown;
@@ -773,7 +902,7 @@
       event.preventDefault();
       stopPlayback(true);
       state.currentReplayIndex = 0;
-      state.replayStatus = "STOPPED";
+      state.replayStatus = "stopped";
       renderCurrentReplayRow();
       return;
     }
@@ -794,18 +923,18 @@
     try {
       const response = await fetch(NODES_JSON_SRC, { cache: "no-store" });
       if (!response.ok) {
-        throw new Error(`UNABLE TO LOAD NODES.JSON (${response.status})`);
+        throw new Error(t("messages.unableToLoadNodes", { status: response.status }));
       }
 
       const parsed = await response.json();
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("NODES.JSON MUST CONTAIN A JSON OBJECT");
+        throw new Error(t("messages.nodesJsonObject"));
       }
 
       return normalizeNodes(parsed);
     } catch (error) {
       if (error instanceof SyntaxError) {
-        throw new Error("NODES.JSON IS NOT VALID JSON");
+        throw new Error(t("messages.nodesJsonInvalid"));
       }
       throw error;
     }
@@ -859,5 +988,21 @@
       pad(date.getMinutes()),
       pad(date.getSeconds())
     ].join("");
+  }
+
+  function t(path, variables = {}) {
+    const languageTable = TRANSLATIONS[state.language] || TRANSLATIONS[DEFAULT_LANGUAGE] || {};
+    const fallbackTable = TRANSLATIONS[DEFAULT_LANGUAGE] || {};
+    const template = getNestedValue(languageTable, path) ?? getNestedValue(fallbackTable, path) ?? path;
+
+    if (typeof template !== "string") return String(template);
+    return template.replace(/\{(\w+)\}/g, (_, key) => String(variables[key] ?? `{${key}}`));
+  }
+
+  function getNestedValue(source, path) {
+    return path.split(".").reduce((value, segment) => {
+      if (value == null || typeof value !== "object") return undefined;
+      return value[segment];
+    }, source);
   }
 }());

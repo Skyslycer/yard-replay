@@ -180,6 +180,40 @@ button,
   text-decoration: none;
 }
 
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.language-switch-bracket,
+.language-switch-separator {
+  color: var(--text-dim);
+}
+
+.language-switch-btn {
+  min-height: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.language-switch-btn:hover,
+.language-switch-btn:focus-visible {
+  color: var(--text-bright);
+  border: none;
+}
+
+.language-switch-btn.is-active {
+  color: var(--text-bright);
+}
+
 button:hover,
 button:focus-visible,
 .file-label:hover,
@@ -451,6 +485,10 @@ body.modal-open {
 
   .capture-header-row {
     flex-direction: column;
+  }
+
+  .language-switch {
+    width: auto;
   }
 
   .capture-topbar {

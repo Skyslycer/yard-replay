@@ -10,13 +10,24 @@
   <div class="app-shell">
     <section id="input-screen" class="screen">
       <header class="terminal-header panel">
-        <h1>SCOTLAND YARD REPLAY TERMINAL</h1>
-        <p class="manual">ENTER NODE NUMBERS FOR MR X AND ANY DETECTIVES THAT NEED TO BE SET OR UPDATED.
+        <div class="capture-header-row">
+          <div>
+            <h1 id="page-title">SCOTLAND YARD REPLAY TERMINAL</h1>
+            <p id="page-manual" class="manual">ENTER NODE NUMBERS FOR MR X AND ANY DETECTIVES THAT NEED TO BE SET OR UPDATED.
 START IS THE INITIAL POSITION ROW.
 MR X IS REQUIRED ON EVERY USED ROW.
 BLANK DETECTIVE CELLS INHERIT THE PREVIOUS POSITION ONCE THAT DETECTIVE IS ACTIVE.
 THE FIRST ROW WITH BLANK MR X ENDS THE REPLAY.
 TWO PARTIAL ROWS IN A ROW ARE INVALID, EXCEPT WHEN THE SECOND IS THE FINAL USED ROW.</p>
+          </div>
+          <div id="language-switch" class="language-switch" aria-label="Language switch">
+            <span class="language-switch-bracket">[</span>
+            <button id="lang-en-btn" class="language-switch-btn" type="button" data-lang="en">EN</button>
+            <span class="language-switch-separator">/</span>
+            <button id="lang-de-btn" class="language-switch-btn" type="button" data-lang="de">DE</button>
+            <span class="language-switch-bracket">]</span>
+          </div>
+        </div>
       </header>
 
       <section class="table-section panel">
@@ -24,12 +35,12 @@ TWO PARTIAL ROWS IN A ROW ARE INVALID, EXCEPT WHEN THE SECOND IS THE FINAL USED 
           <table id="game-table">
             <thead>
               <tr>
-                <th>Turn</th>
-                <th>Red</th>
-                <th>Green</th>
-                <th>Blue</th>
-                <th>Yellow</th>
-                <th>Mr X</th>
+                <th id="table-head-turn">Turn</th>
+                <th id="table-head-red">Red</th>
+                <th id="table-head-green">Green</th>
+                <th id="table-head-blue">Blue</th>
+                <th id="table-head-yellow">Yellow</th>
+                <th id="table-head-mrx">Mr X</th>
               </tr>
             </thead>
             <tbody id="game-table-body"></tbody>
@@ -39,7 +50,7 @@ TWO PARTIAL ROWS IN A ROW ARE INVALID, EXCEPT WHEN THE SECOND IS THE FINAL USED 
 
       <section class="input-actions command-row">
         <button id="save-replay-btn" type="button">[ SAVE &amp; REPLAY ]</button>
-        <label for="upload-game-input" class="file-label">[ UPLOAD GAME ]</label>
+        <label id="upload-game-label" for="upload-game-input" class="file-label">[ UPLOAD GAME ]</label>
         <input id="upload-game-input" type="file" accept="application/json,.json" hidden>
         <button id="export-game-btn" type="button">[ EXPORT GAME ]</button>
         <button id="clear-table-btn" type="button">[ CLEAR TABLE ]</button>
@@ -70,6 +81,7 @@ TWO PARTIAL ROWS IN A ROW ARE INVALID, EXCEPT WHEN THE SECOND IS THE FINAL USED 
 
   <div id="modal-root" class="modal-root hidden" aria-hidden="true"></div>
 
+  <script src="./translations.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
